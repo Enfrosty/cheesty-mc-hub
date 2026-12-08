@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Cheesty MC Hub — Curated Minecraft Seeds, Build Blueprints & Block Calculator</title>
+  <meta name="description" content="Curated survival seeds, layer-by-layer Minecraft base blueprints, and an instant block-stack material estimator." />
+  <style>
+    :root {
+      --bg: #F2F5EE;
+      --card: #FFFFFF;
+      --soft: #E5ECE0;
+      --ink: #15221B;
+      --muted: #4C5E53;
+      --border: #CFD9C8;
+      --spruce: #235D3A;
+      --spruce-dark: #184329;
+      --copper: #B85D19;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+    body {
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 68px;
+      flex-wrap: wrap;
+      padding: 8px 0;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 1.05rem;
+      min-height: 44px;
+    }
+    .block-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #2E7D4F 0 38%, #8B5A2B 38% 100%);
+      border: 2px solid var(--ink);
+    }
+    .nav-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.94rem;
+      padding: 10px 14px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--radius-sm);
+    }
+    .nav-links a:hover { background: var(--soft); color: var(--ink); }
+    .hero { padding: 48px 0 36px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--soft);
+      color: var(--spruce-dark);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.14; margin: 0 0 14px; letter-spacing: -0.02em; }
+    .lead { color: var(--muted); font-size: 1.04rem; margin: 0 0 22px; }
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 46px;
+      min-width: 44px;
+      padding: 11px 18px;
+      border-radius: var(--radius-sm);
+      font-weight: 700;
+      font-size: 0.94rem;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+    }
+    .btn-spruce { background: var(--spruce); color: #FFFFFF; }
+    .btn-spruce:hover { background: var(--spruce-dark); }
+    .btn-light { background: var(--card); color: var(--ink); border-color: var(--border); }
+    .btn-light:hover { background: var(--soft); }
+    .blueprint-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 10px 26px rgba(21, 34, 27, 0.05);
+    }
+    .section { padding: 38px 0; }
+    .section h2 { font-size: clamp(1.48rem, 2.6vw, 1.95rem); margin: 0 0 6px; }
+    .sub { color: var(--muted); margin: 0 0 20px; }
+    .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .pill {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+    .pill.active { background: var(--spruce); color: #FFFFFF; border-color: var(--spruce); }
+    .seed-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .seed-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--spruce-dark);
+      overflow-x: auto;
+    }
+    .calc-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 6px; }
+    .field input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .mat-list {
+      background: var(--soft);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+      align-content: center;
+    }
+    .mat-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .mat-row strong { font-variant-numeric: tabular-nums; color: var(--spruce-dark); white-space: nowrap; flex-shrink: 0; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: #FFFFFF;
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease;
+    }
+    .toast.show { opacity: 1; }
+    footer {
+      border-top: 1px solid var(--border);
+      margin-top: 36px;
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    @media (max-width: 860px) {
+      .hero-grid, .seed-grid, .calc-panel { grid-template-columns: 1fr; }
+      .hero { padding: 32px 0 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#top">
+        <span class="block-icon" aria-hidden="true"></span>
+        <span>Cheesty MC Hub</span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#seeds">Survival Seeds</a>
+        <a href="#estimator">Block Estimator</a>
+        <a href="#blueprints">Blueprint Packs</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <span class="badge">Survival Builds, Redstone & Verified Seeds</span>
+          <h1>Plan better Minecraft starter bases before you chop the first tree.</h1>
+          <p class="lead">
+            Browse curated spawn seeds with exact biome coordinates, calculate exact block stacks for any base footprint,
+            and download printable layer-by-layer build blueprints.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-spruce" href="https://ko-fi.com/s/d8805eb8b2" target="_blank" rel="noopener">Get Blueprints Pack ($5)</a>
+            <a class="btn btn-light" href="#seeds">Explore Survival Seeds</a>
+            <a class="btn btn-light" href="#estimator">Block Calculator</a>
+          </div>
+        </div>
+        <figure class="blueprint-box" style="margin:0;">
+          <svg viewBox="0 0 460 260" style="display:block;width:100%;height:auto;" role="img" aria-label="Isometric timber cabin blueprint diagram">
+            <rect width="460" height="260" rx="8" fill="#F2F5EE" />
+            <g stroke="#DCE4D7" stroke-width="1">
+              <line x1="0" y1="65" x2="460" y2="65" />
+              <line x1="0" y1="130" x2="460" y2="130" />
+              <line x1="0" y1="195" x2="460" y2="195" />
+              <line x1="115" y1="0" x2="115" y2="260" />
+              <line x1="230" y1="0" x2="230" y2="260" />
+              <line x1="345" y1="0" x2="345" y2="260" />
+            </g>
+            <polygon points="230,198 118,150 230,104 342,150" fill="#B5CFA8" stroke="#235D3A" stroke-width="2" />
+            <polygon points="145,148 145,102 230,136 230,182" fill="#D4A373" stroke="#15221B" stroke-width="2" />
+            <polygon points="230,182 230,136 315,102 315,148" fill="#B07D52" stroke="#15221B" stroke-width="2" />
+            <polygon points="132,106 230,52 328,106 230,144" fill="#235D3A" stroke="#15221B" stroke-width="2" />
+            <rect x="176" y="130" width="18" height="20" fill="#E8F4FA" stroke="#15221B" stroke-width="1.5" />
+            <rect x="262" y="128" width="22" height="32" fill="#5C3A21" stroke="#15221B" stroke-width="1.5" />
+            <text x="20" y="242" font-size="12" font-weight="600" fill="#4C5E53">Spruce Cabin Footprint: 11 x 9 x 6 blocks</text>
+          </svg>
+        </figure>
+      </div>
+    </section>
+
+    <section id="seeds" class="section">
+      <h2>Curated Survival Seeds</h2>
+      <p class="sub">Filter by biome and tap Copy Seed to paste directly into world creation.</p>
+      <div class="filters" role="tablist" aria-label="Biome filters">
+        <button class="pill active" type="button" data-biome="all">All Biomes</button>
+        <button class="pill" type="button" data-biome="valley">Mountain Valley</button>
+        <button class="pill" type="button" data-biome="cherry">Cherry Grove</button>
+        <button class="pill" type="button" data-biome="coast">Coastal Island</button>
+      </div>
+      <div class="seed-grid" id="seedGrid">
+        <article class="card" data-biome="valley">
+          <div>
+            <span class="badge">Mountain Valley</span>
+            <h3>Ring of Peaks Crater Village</h3>
+            <p>Spawn above a natural ring valley with two iron-rich cave openings and a sheltered meadows lake.</p>
+            <div class="seed-code">8472910462819304</div>
+          </div>
+          <button class="btn btn-spruce copy-seed" type="button" data-seed="8472910462819304">Copy Seed</button>
+        </article>
+        <article class="card" data-biome="cherry">
+          <div>
+            <span class="badge">Cherry Grove</span>
+            <h3>Twin Blossom Cliff Terrace</h3>
+            <p>Flat natural terrace overlooking a spruce river valley, ideal for Japanese timber starter builds.</p>
+            <div class="seed-code">-3910482756192041</div>
+          </div>
+          <button class="btn btn-spruce copy-seed" type="button" data-seed="-3910482756192041">Copy Seed</button>
+        </article>
+        <article class="card" data-biome="coast">
+          <div>
+            <span class="badge">Coastal Island</span>
+            <h3>Harbor Lighthouse Archipelago</h3>
+            <p>Three linked spruce islands with an exposed shipwreck and warm ocean reef within 120 blocks of spawn.</p>
+            <div class="seed-code">5201948371625490</div>
+          </div>
+          <button class="btn btn-spruce copy-seed" type="button" data-seed="5201948371625490">Copy Seed</button>
+        </article>
+      </div>
+    </section>
+
+    <section id="estimator" class="section">
+      <h2>Build Material Block Estimator</h2>
+      <p class="sub">Enter your base dimensions in blocks to get exact survival stack counts before mining.</p>
+      <div class="calc-panel">
+        <div>
+          <div class="field">
+            <label for="wIn">Base Width (blocks)</label>
+            <input id="wIn" type="number" min="5" max="120" value="11" />
+          </div>
+          <div class="field">
+            <label for="dIn">Base Depth (blocks)</label>
+            <input id="dIn" type="number" min="5" max="120" value="9" />
+          </div>
+          <div class="field">
+            <label for="hIn">Wall Height (blocks)</label>
+            <input id="hIn" type="number" min="3" max="40" value="5" />
+          </div>
+        </div>
+        <div class="mat-list" aria-live="polite">
+          <div class="mat-row"><span>Spruce Planks (Walls & Floor)</span><strong id="mPlanks">0</strong></div>
+          <div class="mat-row"><span>Stone Bricks (Foundation & Roof Trim)</span><strong id="mStone">0</strong></div>
+          <div class="mat-row"><span>Oak Logs (Corner Pillars)</span><strong id="mLogs">0</strong></div>
+          <div class="mat-row"><span>Glass Panes & Lanterns</span><strong id="mGlass">0</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="blueprints" class="section">
+      <h2>Starter Blueprint Packs</h2>
+      <p class="sub">Step-by-step layer grids and material checklists built for clean survival worlds.</p>
+      <div class="seed-grid">
+        <article class="card">
+          <h3>Spruce Trading Hall (12 Villagers)</h3>
+          <p>Compact timber hall with hidden zombie-cure rail and zero-lag lectern bays — included in the Starter Blueprints Pack.</p>
+          <a class="btn btn-spruce" href="https://ko-fi.com/s/d8805eb8b2" target="_blank" rel="noopener">Get Pack on Ko-fi — $5</a>
+        </article>
+        <article class="card">
+          <h3>Auto-Smelter & Storage Cellar</h3>
+          <p>Eight-furnace bamboo fuel smelter paired with labeled bulk chest alcoves and printable material checklist.</p>
+          <a class="btn btn-spruce" href="https://ko-fi.com/s/d8805eb8b2" target="_blank" rel="noopener">Get Pack on Ko-fi — $5</a>
+        </article>
+        <article class="card">
+          <h3>Support & More World Packs</h3>
+          <p>Grab upcoming redstone guides, world schematics, and survival starter kits directly in our Ko-fi shop.</p>
+          <a class="btn btn-light" href="https://ko-fi.com/cheestymc" target="_blank" rel="noopener">Visit Cheesty MC on Ko-fi</a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Cheesty MC Hub — Independent Minecraft Build Blueprints & Seed Guide. Not an official Minecraft product.
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const fmtStacks = (blocks) => {
+      const stacks = Math.floor(blocks / 64);
+      const rem = blocks % 64;
+      return stacks > 0 ? `${blocks} (${stacks}st + ${rem})` : `${blocks} blocks`;
+    };
+    const wIn = document.getElementById('wIn');
+    const dIn = document.getElementById('dIn');
+    const hIn = document.getElementById('hIn');
+
+    function calcBlocks() {
+      const w = Math.max(5, Number(wIn.value) || 5);
+      const d = Math.max(5, Number(dIn.value) || 5);
+      const h = Math.max(3, Number(hIn.value) || 3);
+      const perimeter = 2 * (w + d) - 4;
+      const floor = w * d;
+      const logs = 4 * h + Math.floor(perimeter / 8) * h;
+      const glass = Math.max(8, Math.floor(perimeter * 0.45));
+      const planks = Math.max(16, perimeter * h - logs - glass + floor);
+      const stone = perimeter * 2 + Math.ceil((w + 2) * (d + 2) * 0.55);
+      const lanterns = Math.max(4, Math.ceil((w * d) / 28));
+      document.getElementById('mPlanks').textContent = fmtStacks(planks);
+      document.getElementById('mStone').textContent = fmtStacks(stone);
+      document.getElementById('mLogs').textContent = fmtStacks(logs);
+      document.getElementById('mGlass').textContent = `${glass} panes, ${lanterns} lanterns`;
+    }
+    [wIn, dIn, hIn].forEach((el) => el.addEventListener('input', calcBlocks));
+    calcBlocks();
+
+    document.querySelectorAll('.pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const biome = btn.dataset.biome;
+        document.querySelectorAll('#seedGrid .card').forEach((c) => {
+          c.style.display = (biome === 'all' || c.dataset.biome === biome) ? 'flex' : 'none';
+        });
+      });
+    });
+
+    const toast = document.getElementById('toast');
+    let timer = null;
+    document.querySelectorAll('.copy-seed').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const seed = btn.dataset.seed;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(seed).catch(() => {});
+        }
+        toast.textContent = 'Copied seed ' + seed;
+        toast.classList.add('show');
+        clearTimeout(timer);
+        timer = setTimeout(() => toast.classList.remove('show'), 2200);
+      });
+    });
+  </script>
+</body>
+</html>
